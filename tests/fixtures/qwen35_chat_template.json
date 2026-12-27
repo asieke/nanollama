@@ -1,0 +1,306 @@
+[
+ {
+  "name": "no_sys_thinking",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Hi there!"
+   }
+  ],
+  "tools": [],
+  "reasoning_effort": null,
+  "expected": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nHi there!<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "sys_no_think",
+  "messages": [
+   {
+    "role": "system",
+    "content": "You are Sophon, a voice assistant."
+   },
+   {
+    "role": "user",
+    "content": "Hello"
+   }
+  ],
+  "tools": [],
+  "reasoning_effort": "none",
+  "expected": "<|im_start|>system\nYou are Sophon, a voice assistant.<|im_end|>\n<|im_start|>user\nHello<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "sys_low",
+  "messages": [
+   {
+    "role": "system",
+    "content": "You are Sophon, a voice assistant."
+   },
+   {
+    "role": "user",
+    "content": "2+2?"
+   }
+  ],
+  "tools": [],
+  "reasoning_effort": "low",
+  "expected": "<|im_start|>system\nReasoning effort is set to low. Keep your thinking brief and focused, moving directly to the conclusion without unnecessary elaboration.\n\nYou are Sophon, a voice assistant.<|im_end|>\n<|im_start|>user\n2+2?<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "sys_medium",
+  "messages": [
+   {
+    "role": "system",
+    "content": "You are Sophon, a voice assistant."
+   },
+   {
+    "role": "user",
+    "content": "2+2?"
+   }
+  ],
+  "tools": [],
+  "reasoning_effort": "medium",
+  "expected": "<|im_start|>system\nYou are Sophon, a voice assistant.<|im_end|>\n<|im_start|>user\n2+2?<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "multiturn_no_think",
+  "messages": [
+   {
+    "role": "system",
+    "content": "You are Sophon, a voice assistant."
+   },
+   {
+    "role": "user",
+    "content": "What's your name?"
+   },
+   {
+    "role": "assistant",
+    "content": "I'm Sophon."
+   },
+   {
+    "role": "user",
+    "content": "  Nice to meet you.  "
+   }
+  ],
+  "tools": [],
+  "reasoning_effort": "none",
+  "expected": "<|im_start|>system\nYou are Sophon, a voice assistant.<|im_end|>\n<|im_start|>user\nWhat's your name?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nI'm Sophon.<|im_end|>\n<|im_start|>user\nNice to meet you.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "multiturn_reasoning",
+  "messages": [
+   {
+    "role": "user",
+    "content": "Q1"
+   },
+   {
+    "role": "assistant",
+    "content": "A1",
+    "reasoning_content": "thought one"
+   },
+   {
+    "role": "user",
+    "content": "Q2"
+   }
+  ],
+  "tools": [],
+  "reasoning_effort": null,
+  "expected": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\nQ1<|im_end|>\n<|im_start|>assistant\n<think>\nthought one\n</think>\n\nA1<|im_end|>\n<|im_start|>user\nQ2<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "tools_wired",
+  "messages": [
+   {
+    "role": "system",
+    "content": "You are Sophon, a voice assistant."
+   },
+   {
+    "role": "user",
+    "content": "What time is it, and what's 17 times 23?"
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+     {
+      "id": "c1",
+      "type": "function",
+      "function": {
+       "name": "get_time",
+       "arguments": {}
+      }
+     },
+     {
+      "id": "c2",
+      "type": "function",
+      "function": {
+       "name": "calculator",
+       "arguments": {
+        "expression": "17*23"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "tool_call_id": "c1",
+    "content": "10:42 PM"
+   },
+   {
+    "role": "tool",
+    "tool_call_id": "c2",
+    "content": "391"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_time",
+     "description": "Current local time",
+     "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "calculator",
+     "description": "Evaluate arithmetic",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "expression": {
+        "type": "string",
+        "description": "e.g. 2*(3+4)"
+       }
+      },
+      "required": [
+       "expression"
+      ]
+     }
+    }
+   }
+  ],
+  "reasoning_effort": "none",
+  "expected": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_time\", \"description\": \"Current local time\", \"parameters\": {\"type\": \"object\", \"properties\": {}, \"required\": []}}}\n{\"type\": \"function\", \"function\": {\"name\": \"calculator\", \"description\": \"Evaluate arithmetic\", \"parameters\": {\"type\": \"object\", \"properties\": {\"expression\": {\"type\": \"string\", \"description\": \"e.g. 2*(3+4)\"}}, \"required\": [\"expression\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nYou are Sophon, a voice assistant.<|im_end|>\n<|im_start|>user\nWhat time is it, and what's 17 times 23?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n<function=get_time>\n</function>\n</tool_call>\n<tool_call>\n<function=calculator>\n<parameter=expression>\n17*23\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n10:42 PM\n</tool_response>\n<tool_response>\n391\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "tools_content_then_call",
+  "messages": [
+   {
+    "role": "user",
+    "content": "compute 2+3"
+   },
+   {
+    "role": "assistant",
+    "content": "Let me check.",
+    "tool_calls": [
+     {
+      "id": "c1",
+      "type": "function",
+      "function": {
+       "name": "calculator",
+       "arguments": {
+        "expression": "2+3"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "tool_call_id": "c1",
+    "content": "5"
+   },
+   {
+    "role": "assistant",
+    "content": "It's 5."
+   },
+   {
+    "role": "user",
+    "content": "thanks"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_time",
+     "description": "Current local time",
+     "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "calculator",
+     "description": "Evaluate arithmetic",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "expression": {
+        "type": "string",
+        "description": "e.g. 2*(3+4)"
+       }
+      },
+      "required": [
+       "expression"
+      ]
+     }
+    }
+   }
+  ],
+  "reasoning_effort": null,
+  "expected": "<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the task, validate key assumptions, consider plausible alternatives, and prioritize correctness, consistency, and clarity in the final answer.\n\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_time\", \"description\": \"Current local time\", \"parameters\": {\"type\": \"object\", \"properties\": {}, \"required\": []}}}\n{\"type\": \"function\", \"function\": {\"name\": \"calculator\", \"description\": \"Evaluate arithmetic\", \"parameters\": {\"type\": \"object\", \"properties\": {\"expression\": {\"type\": \"string\", \"description\": \"e.g. 2*(3+4)\"}}, \"required\": [\"expression\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\ncompute 2+3<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nLet me check.\n\n<tool_call>\n<function=calculator>\n<parameter=expression>\n2+3\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\n5\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\nIt's 5.<|im_end|>\n<|im_start|>user\nthanks<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "tools_no_sys",
+  "messages": [
+   {
+    "role": "user",
+    "content": "time?"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_time",
+     "description": "Current local time",
+     "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "calculator",
+     "description": "Evaluate arithmetic",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "expression": {
+        "type": "string",
+        "description": "e.g. 2*(3+4)"
+       }
+      },
+      "required": [
+       "expression"
+      ]
+     }
+    }
+   }
+  ],
+  "reasoning_effort": "none",
+  "expected": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_time\", \"description\": \"Current local time\", \"parameters\": {\"type\": \"object\", \"properties\": {}, \"required\": []}}}\n{\"type\": \"function\", \"function\": {\"name\": \"calculator\", \"description\": \"Evaluate arithmetic\", \"parameters\": {\"type\": \"object\", \"properties\": {\"expression\": {\"type\": \"string\", \"description\": \"e.g. 2*(3+4)\"}}, \"required\": [\"expression\"]}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\ntime?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ }
+]
