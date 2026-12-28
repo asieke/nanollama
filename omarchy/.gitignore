@@ -1,0 +1,29 @@
+# Local builds and environments
+/target/
+/.fermion/
+/.venv*/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+*.key
+*.pem
+
+# Model files, adapters and incomplete downloads
+/models/
+*.gguf
+*.safetensors
+*.weights
+*.bin
+*.npz
+*.pt
+*.pth
+*.part
+
+# Workspace-specific notes, experiments, logs and optional sidecars
+/README.local.md
+/bench/
+/voice/
+*.log
+*.jsonl
