@@ -438,25 +438,16 @@ impl MetalDevice {
     }
 
     pub fn new_buffer_from_slice<T: Copy>(&self, data: &[T]) -> Result<MetalBuffer, String> {
-        let bytes = std::mem::size_of_val(data).max(16);
-        let raw = unsafe {
-            msg3_ptr_usize_usize_id(
-                self.raw.as_ptr(),
-                sel(b"newBufferWithBytes:length:options:\0"),
-                data.as_ptr().cast(),
-                bytes,
-                MTL_RESOURCE_STORAGE_MODE_SHARED,
-            )
-        };
-        let Some(nn) = NonNull::new(raw) else {
-            return Err(format!("failed to create Metal buffer from slice ({bytes} bytes)"));
-        };
-        let contents = unsafe { msg0_id(raw, sel(b"contents\0")).cast::<u8>() };
-        Ok(MetalBuffer {
-            raw: nn,
-            len: bytes,
-            contents,
-        })
+        let src_bytes = std::mem::size_of_val(data);
+        let alloc_bytes = src_bytes.max(16);
+        let buf = self.new_buffer_shared(alloc_bytes)?;
+        unsafe {
+            std::ptr::write_bytes(buf.contents, 0, alloc_bytes);
+            if src_bytes > 0 {
+                std::ptr::copy_nonoverlapping(data.as_ptr().cast::<u8>(), buf.contents, src_bytes);
+            }
+        }
+        Ok(buf)
     }
 
     /// Zero-copy wrap of a page-aligned `mmap` region as a shared `MTLBuffer`.

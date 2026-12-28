@@ -992,8 +992,9 @@ fn generate_to_stdout(
                     .min(max_steps.saturating_sub(step + 2))
                     .min(rem_ctx);
                 if k > 0 {
+                    let mut recent_tmp = recent.clone();
                     let (accepted, bonus) = model.mtp_draft_and_verify_cpu(
-                        state, pool, next, pos, k, &mut sampler, &mut recent, params,
+                        state, pool, next, pos, k, &mut sampler, &mut recent_tmp, params,
                     )?;
                     pos += 1 + accepted.len();
                     state.cached_tokens.push(next);

@@ -167,6 +167,16 @@ impl GgmlType {
     pub const fn row_bytes(self, n_elements: usize) -> usize {
         (n_elements / self.block_size()) * self.type_size()
     }
+
+    /// Checked byte length for `n_elements` elements (prevents integer overflow on malformed headers).
+    #[inline]
+    pub const fn checked_row_bytes(self, n_elements: usize) -> Option<usize> {
+        let bs = self.block_size();
+        if bs == 0 || n_elements % bs != 0 {
+            return None;
+        }
+        (n_elements / bs).checked_mul(self.type_size())
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -452,31 +462,58 @@ impl GgufFile {
                         })
                         .collect();
                     cands.sort();
+                    let expected_embd = file.meta_usize(&format!("{arch}.embedding_length"));
+                    let expected_experts = file.meta_usize(&format!("{arch}.expert_count"));
+                    let expected_out_dims = file
+                        .tensors
+                        .get("output.weight")
+                        .map(|t| (t.n_dims, [t.dims[0], t.dims[1]]));
+                    let router_tensor = format!("blk.{n_layer}.ffn_gate_inp.weight");
                     for cand in cands {
                         if let Ok(extra) = Mmap::open(&cand, lock_memory) {
                             let s_idx = file.shard_count();
                             if let Ok(shard_tensors) = parse_shard_tensors(&extra, s_idx) {
-                                if shard_tensors.iter().any(|t| t.name == target_tensor) {
-                                    let mut added = false;
-                                    for mut info in shard_tensors {
-                                        if info.name == "output.weight"
-                                            && !file.tensors.contains_key("mtp.output.weight")
-                                        {
+                                let Some(eh) = shard_tensors.iter().find(|t| t.name == target_tensor) else {
+                                    continue;
+                                };
+                                // Verify sidecar architecture dimensions match the loaded model
+                                if let Some(embd) = expected_embd {
+                                    if eh.n_dims < 2 || eh.dims[0] != 2 * embd || eh.dims[1] != embd {
+                                        continue;
+                                    }
+                                }
+                                if let (Some(n_exp), Some(embd)) = (expected_experts, expected_embd) {
+                                    if let Some(rt) = shard_tensors.iter().find(|t| t.name == router_tensor) {
+                                        if rt.n_dims < 2 || rt.dims[0] != embd || rt.dims[1] != n_exp {
+                                            continue;
+                                        }
+                                    }
+                                }
+                                let mut added = false;
+                                for mut info in shard_tensors {
+                                    if info.name == "output.weight"
+                                        && !file.tensors.contains_key("mtp.output.weight")
+                                    {
+                                        // Only register sidecar draft head if its vocab & embedding dims match
+                                        let dims_ok = expected_out_dims.is_none_or(|(nd, d)| {
+                                            info.n_dims == nd && info.dims[0] == d[0] && info.dims[1] == d[1]
+                                        });
+                                        if dims_ok {
                                             info.name = "mtp.output.weight".to_string();
                                             file.tensor_order.push(info.name.clone());
                                             file.tensors.insert(info.name.clone(), info);
                                             added = true;
-                                        } else if !file.tensors.contains_key(&info.name) {
-                                            file.tensor_order.push(info.name.clone());
-                                            file.tensors.insert(info.name.clone(), info);
-                                            added = true;
                                         }
+                                    } else if !file.tensors.contains_key(&info.name) {
+                                        file.tensor_order.push(info.name.clone());
+                                        file.tensors.insert(info.name.clone(), info);
+                                        added = true;
                                     }
-                                    if added {
-                                        file.extra_mmaps.push(extra);
-                                    }
-                                    break;
                                 }
+                                if added {
+                                    file.extra_mmaps.push(extra);
+                                }
+                                break;
                             }
                         }
                     }
@@ -548,9 +585,14 @@ impl GgufFile {
             let abs_offset = tensor_data_offset
                 .checked_add(rel_offset)
                 .ok_or("tensor offset overflow")?;
-            let n_elems: usize = dims[..n_dims].iter().product();
+            let n_elems: usize = dims[..n_dims]
+                .iter()
+                .try_fold(1usize, |acc, &d| acc.checked_mul(d))
+                .ok_or_else(|| format!("tensor '{name}' element count overflow"))?;
             let byte_len = if ggml_type != GgmlType::Unknown {
-                ggml_type.row_bytes(n_elems)
+                ggml_type
+                    .checked_row_bytes(n_elems)
+                    .ok_or_else(|| format!("tensor '{name}' byte length overflow"))?
             } else {
                 0
             };
@@ -947,9 +989,14 @@ fn parse_shard_tensors(data: &[u8], shard_idx: usize) -> Result<Vec<TensorInfo>,
     let mut out = Vec::with_capacity(tensor_count);
     for (name, dims, n_dims, ggml_type, rel_offset) in raw {
         let abs_offset = base_off.checked_add(rel_offset).ok_or("tensor offset overflow")?;
-        let n_elems: usize = dims[..n_dims].iter().product();
+        let n_elems: usize = dims[..n_dims]
+            .iter()
+            .try_fold(1usize, |acc, &d| acc.checked_mul(d))
+            .ok_or_else(|| format!("shard {shard_idx}: tensor '{name}' element count overflow"))?;
         let byte_len = if ggml_type != GgmlType::Unknown {
-            ggml_type.row_bytes(n_elems)
+            ggml_type
+                .checked_row_bytes(n_elems)
+                .ok_or_else(|| format!("shard {shard_idx}: tensor '{name}' byte length overflow"))?
         } else {
             0
         };
